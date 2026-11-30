@@ -33,13 +33,6 @@ type SpeechRecognitionInstance = {
   stop: () => void;
 };
 
-declare global {
-  interface Window {
-    SpeechRecognition?: new () => SpeechRecognitionInstance;
-    webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
-  }
-}
-
 export default function DailyPulsePage() {
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -131,8 +124,14 @@ export default function DailyPulsePage() {
   }
 
   function startListening() {
+    const speechWindow = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+
     const Speech =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
+      speechWindow.SpeechRecognition ||
+      speechWindow.webkitSpeechRecognition;
 
     if (!Speech) {
       setStatus("VOICE RECOGNITION IS NOT SUPPORTED. PLEASE USE CHROME.");
@@ -200,24 +199,18 @@ export default function DailyPulsePage() {
 
   return (
     <main className="min-h-screen bg-[#070916] text-white">
-
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-40 top-20 h-96 w-96 rounded-full bg-blue-600/10 blur-[130px]" />
         <div className="absolute -right-40 top-60 h-96 w-96 rounded-full bg-violet-600/10 blur-[130px]" />
       </div>
 
       <div className="relative mx-auto max-w-6xl px-6">
-
         <nav className="flex h-20 items-center justify-between border-b border-white/10">
-
           <Link href="/" className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 font-black">
               U
             </div>
-
-            <span className="font-bold tracking-[0.2em]">
-              UDYAM
-            </span>
+            <span className="font-bold tracking-[0.2em]">UDYAM</span>
           </Link>
 
           <Link
@@ -226,11 +219,9 @@ export default function DailyPulsePage() {
           >
             ← EXPAND
           </Link>
-
         </nav>
 
         <section className="py-12">
-
           <p className="text-xs font-bold tracking-[0.25em] text-blue-300">
             KUBER AI · DAILY PERFORMANCE INTELLIGENCE
           </p>
@@ -247,11 +238,9 @@ export default function DailyPulsePage() {
             Understand your performance, recognise mistakes and plan
             a smarter comeback for tomorrow.
           </p>
-
         </section>
 
         <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#111a35] to-[#17112e] p-7 text-center sm:p-12">
-
           <div className="text-xs font-bold tracking-[0.25em] text-violet-300">
             YOUR DAILY VOICE CHECK-IN
           </div>
@@ -289,27 +278,20 @@ export default function DailyPulsePage() {
 
           {transcript && (
             <div className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 text-left">
-
               <p className="text-xs font-bold tracking-widest text-white/40">
                 YOUR VOICE TRANSCRIPT
               </p>
-
               <p className="mt-3 text-sm leading-7 text-white/80">
                 {transcript}
               </p>
-
             </div>
           )}
-
         </section>
 
         {result && (
           <section className="mt-8 space-y-6">
-
             <div className="rounded-3xl border border-white/10 bg-[#10152a] p-7">
-
               <div className="flex flex-wrap items-center justify-between gap-3">
-
                 <p className="text-xs font-bold tracking-[0.2em] text-blue-300">
                   YOUR BUSINESS SCALE
                 </p>
@@ -317,19 +299,13 @@ export default function DailyPulsePage() {
                 <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] text-white/50">
                   {result.provisional ? "PROVISIONAL SCORE" : "DAILY SCORE"}
                 </span>
-
               </div>
 
               <div className="mt-5 flex items-end gap-2">
-
                 <span className="text-6xl font-bold">
                   {result.score === null ? "—" : result.score}
                 </span>
-
-                <span className="pb-2 text-white/40">
-                  / 100
-                </span>
-
+                <span className="pb-2 text-white/40">/ 100</span>
               </div>
 
               <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/10">
@@ -349,40 +325,30 @@ export default function DailyPulsePage() {
                   available metrics and is not a complete assessment.
                 </p>
               )}
-
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-
               {[
                 ["SALES", result.report.sales],
                 ["EXPENSES", result.report.expenses],
                 ["CUSTOMERS", result.report.customers],
               ].map(([label, value]) => (
-
                 <div
                   key={String(label)}
                   className="rounded-2xl border border-white/10 bg-[#10152a] p-5"
                 >
-
                   <p className="text-xs tracking-widest text-white/40">
                     {label}
                   </p>
-
                   <p className="mt-3 text-2xl font-bold">
                     {value === null ? "Not reported" : value}
                   </p>
-
                 </div>
-
               ))}
-
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">
-
               <div className="rounded-3xl border border-red-400/20 bg-[#151323] p-7">
-
                 <p className="text-xs font-bold tracking-widest text-red-300">
                   MISTAKES & WARNING SIGNS
                 </p>
@@ -399,11 +365,9 @@ export default function DailyPulsePage() {
                     provided.
                   </p>
                 )}
-
               </div>
 
               <div className="rounded-3xl border border-emerald-400/20 bg-[#101b20] p-7">
-
                 <p className="text-xs font-bold tracking-widest text-emerald-300">
                   YOUR STRATEGIC COMEBACK
                 </p>
@@ -419,54 +383,38 @@ export default function DailyPulsePage() {
                     Share more details to receive specific recommendations.
                   </p>
                 )}
-
               </div>
-
             </div>
-
           </section>
         )}
 
         <section className="py-14">
-
           <div className="flex items-center justify-between">
-
             <div>
               <p className="text-xs font-bold tracking-[0.2em] text-violet-300">
                 YOUR JOURNEY
               </p>
-
-              <h2 className="mt-2 text-2xl font-bold">
-                Daily history
-              </h2>
+              <h2 className="mt-2 text-2xl font-bold">Daily history</h2>
             </div>
 
             <span className="text-xs text-white/40">
               {history.length} saved reports
             </span>
-
           </div>
 
           <div className="mt-5 space-y-3">
-
             {history.length === 0 ? (
-
               <div className="rounded-2xl border border-white/10 bg-[#10152a] p-6 text-sm text-white/40">
                 Your daily performance history will appear here after your
                 first check-in.
               </div>
-
             ) : (
-
               history.map((item, index) => (
-
                 <div
                   key={item.createdAt + index}
                   className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#10152a] p-5"
                 >
-
                   <div>
-
                     <p className="text-sm font-semibold">
                       {new Date(item.createdAt).toLocaleDateString("en-IN", {
                         day: "numeric",
@@ -478,27 +426,18 @@ export default function DailyPulsePage() {
                     <p className="mt-1 text-xs text-white/40">
                       {item.provisional ? "Provisional report" : "Daily report"}
                     </p>
-
                   </div>
 
                   <p className="text-2xl font-bold text-blue-300">
                     {item.score === null ? "—" : `${item.score}/100`}
                   </p>
-
                 </div>
-
               ))
-
             )}
-
           </div>
-
         </section>
 
-        {/* WEEKLY INTELLIGENCE */}
-
         <section className="mb-10 rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 to-blue-500/10 p-7">
-
           <p className="text-xs font-bold tracking-[0.25em] text-violet-300">
             KUBER AI · WEEKLY INTELLIGENCE
           </p>
@@ -518,13 +457,11 @@ export default function DailyPulsePage() {
           >
             Explore Weekly Intelligence →
           </Link>
-
         </section>
 
         <footer className="border-t border-white/10 py-8 text-center text-xs text-white/30">
           KUBER DAILY PULSE · POWERED BY UDYAM
         </footer>
-
       </div>
     </main>
   );
