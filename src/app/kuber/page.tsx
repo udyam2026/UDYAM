@@ -36,19 +36,12 @@ type SpeechRecognitionLike = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onresult: ((event: any) => void) | null;
   onend: (() => void) | null;
   onerror: (() => void) | null;
   start: () => void;
   stop: () => void;
 };
-
-declare global {
-  interface Window {
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-  }
-}
 
 export default function KuberPage() {
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
@@ -167,8 +160,14 @@ export default function KuberPage() {
   function startListening() {
     if (busy || listening) return;
 
+    const speechWindow = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+
     const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
+      speechWindow.SpeechRecognition ||
+      speechWindow.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       setStatus("VOICE RECOGNITION NOT SUPPORTED");
@@ -188,7 +187,7 @@ export default function KuberPage() {
     setTranscript("");
     recognitionRef.current = recognition;
 
-    recognition.onresult = (event) => {
+    recognition.onresult = (event: SpeechRecognitionEventLike) => {
       let interim = "";
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
