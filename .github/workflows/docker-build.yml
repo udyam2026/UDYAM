@@ -11,21 +11,38 @@ on:
   workflow_dispatch:
 
 jobs:
-  docker-build:
-    name: Build UDYAM Docker Image
+  docker-compose-test:
+    name: Build and Test UDYAM with Docker Compose
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
 
-      - name: Build Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          push: false
-          tags: udyam:latest
+      - name: Build UDYAM
+        run: docker compose build
+
+      - name: Start UDYAM
+        run: docker compose up -d
+
+      - name: Test application on port 3000
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:3000 > /dev/null; then
+              echo "UDYAM is responding successfully on port 3000."
+              exit 0
+            fi
+            echo "Waiting for UDYAM to start..."
+            sleep 2
+          done
+
+          echo "UDYAM did not respond within 60 seconds."
+          docker compose logs
+          exit 1
+
+      - name: Stop UDYAM
+        if: always()
+        run: docker compose down
