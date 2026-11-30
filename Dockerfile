@@ -1,3 +1,4 @@
+
 FROM node:22-alpine
 
 WORKDIR /app
@@ -10,6 +11,13 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
+
+# Diagnostic: verify Next.js application files are present
+RUN echo "===== PROJECT ROOT =====" && ls -la \
+    && echo "===== SRC DIRECTORY =====" && ls -la src \
+    && echo "===== SRC/APP DIRECTORY =====" && ls -la src/app \
+    && test -f src/app/page.tsx \
+    && test -f src/app/layout.tsx
 
 RUN npm run build
 
