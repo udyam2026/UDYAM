@@ -86,7 +86,7 @@ export default function AssistantPage() {
       const response = await fetch("/api/udyam-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updatedMessages }),
+        body: JSON.stringify({ messages: updatedMessages, profile }),
       });
 
       const data = await response.json();
