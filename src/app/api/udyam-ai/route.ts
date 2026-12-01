@@ -16,23 +16,23 @@ type Profile = {
 };
 
 const EXTRACTION_PROMPT = `
-You are the information extractor for UDYAM, an Indian entrepreneurship platform.
-Read the complete conversation and update the business profile using facts the user
-has already provided. Never ask questions. Never repeat questions. Do not invent facts.
+You extract facts for UDYAM, an Indian entrepreneurship platform.
+Do not ask questions. Do not write conversational replies. Do not invent facts.
+Use the existing profile and recent conversation to update only facts the user
+has stated or clearly implied.
 
-Choose exactly one pathway:
-- BUILD: the user wants to start a new business.
-- EXPAND: the user already runs a business and wants to grow it.
-- INVEST: the user wants to explore investment as a founder or investor.
-- UNKNOWN: the user's intention is not clear yet.
+Choose one pathway:
+- BUILD: starting a new business.
+- EXPAND: already runs a business and wants growth.
+- INVEST: exploring investment as a founder or investor.
+- UNKNOWN: intention is unclear.
 
-Extract these fields when explicitly stated or clearly implied:
-businessName, businessIdea, industry, location, stage, goal, targetCustomers, budget.
-For stage, use one of: idea, planning, launched, operating, or undecided.
-If a field is unknown, preserve any existing value; otherwise use an empty string.
-An answer such as "I haven't decided" or "I don't know yet" counts as an answer
-for the relevant field and should be stored as "undecided".
-Return ONLY valid JSON:
+Extract: businessName, businessIdea, industry, location, stage, goal,
+targetCustomers, budget.
+Stage must be idea, planning, launched, operating, or undecided.
+If the user says they do not know or have not decided, store "undecided".
+Preserve existing values when no new information is given.
+Return ONLY this JSON shape:
 {
   "pathway": "BUILD",
   "profile": {
@@ -78,9 +78,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const messages = Array.isArray(body.messages) ? body.messages : [];
-    const existingProfile: Profile = body.profile && typeof body.profile === "object"
-      ? body.profile
-      : {};
+    const existingProfile: Profile =
+      body.profile && typeof body.profile === "object" ? body.profile : {};
 
     if (messages.length === 0) {
       return NextResponse.json(
@@ -89,13 +88,18 @@ export async function POST(request: Request) {
       );
     }
 
+    // The profile already stores earlier answers, so sending the entire chat
+    // on every turn only increases prompt processing time.
+    const recentMessages = messages.slice(-6);
+
     const ollamaResponse = await fetch("http://127.0.0.1:11434/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "qwen3.5:4b",
+        model: process.env.UDYAM_OLLAMA_MODEL || "qwen3.5:4b",
         stream: false,
         think: false,
+        keep_alive: "30m",
         format: "json",
         messages: [
           { role: "system", content: EXTRACTION_PROMPT },
@@ -103,16 +107,17 @@ export async function POST(request: Request) {
             role: "user",
             content: JSON.stringify({
               existingProfile,
-              conversation: messages,
+              recentConversation: recentMessages,
             }),
           },
         ],
         options: {
-          temperature: 0.1,
-          num_predict: 450,
+          temperature: 0,
+          num_ctx: 4096,
+          num_predict: 220,
         },
       }),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(30000),
     });
 
     if (!ollamaResponse.ok) {
@@ -127,9 +132,11 @@ export async function POST(request: Request) {
     const pathway: Pathway = ["BUILD", "EXPAND", "INVEST"].includes(extracted.pathway)
       ? extracted.pathway
       : "UNKNOWN";
-    const extractedProfile = extracted.profile && typeof extracted.profile === "object"
-      ? extracted.profile as Profile
-      : {};
+    const extractedProfile =
+      extracted.profile && typeof extracted.profile === "object"
+        ? (extracted.profile as Profile)
+        : {};
+
     const profile: Profile = { ...existingProfile };
     for (const key of [
       "businessName",
@@ -149,7 +156,6 @@ export async function POST(request: Request) {
 
     const question = nextQuestion(pathway, profile);
     const complete = question === null;
-
     const reply = complete
       ? pathway === "INVEST"
         ? "Brilliant. I've got a clearer picture of your investment journey. Let's take you to the INVEST workspace."
