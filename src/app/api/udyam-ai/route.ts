@@ -127,10 +127,25 @@ export async function POST(request: Request) {
     const pathway: Pathway = ["BUILD", "EXPAND", "INVEST"].includes(extracted.pathway)
       ? extracted.pathway
       : "UNKNOWN";
-    const profile: Profile = {
-      ...existingProfile,
-      ...(extracted.profile && typeof extracted.profile === "object" ? extracted.profile : {}),
-    };
+    const extractedProfile = extracted.profile && typeof extracted.profile === "object"
+      ? extracted.profile as Profile
+      : {};
+    const profile: Profile = { ...existingProfile };
+    for (const key of [
+      "businessName",
+      "businessIdea",
+      "industry",
+      "location",
+      "stage",
+      "goal",
+      "targetCustomers",
+      "budget",
+    ] as const) {
+      const value = extractedProfile[key];
+      if (typeof value === "string" && value.trim()) {
+        profile[key] = value.trim();
+      }
+    }
 
     const question = nextQuestion(pathway, profile);
     const complete = question === null;
