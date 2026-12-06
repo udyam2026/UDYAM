@@ -108,6 +108,18 @@ export default function KuberPage() {
       messagesRef.current = [greeting];
       setMessages([greeting]);
       setReply(greeting.content);
+
+      fetch("/api/business-conversation?agent=KUBER", { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : null)
+        .then((data) => {
+          if (Array.isArray(data?.messages) && data.messages.length) {
+            messagesRef.current = data.messages;
+            setMessages(data.messages);
+            const lastAssistant = [...data.messages].reverse().find((item: Message) => item.role === "assistant");
+            if (lastAssistant) setReply(lastAssistant.content);
+          }
+        })
+        .catch((error) => console.warn("Could not restore KUBER conversation:", error));
     } catch {
       setStatus("PROFILE COULD NOT BE LOADED");
     }
@@ -190,6 +202,14 @@ export default function KuberPage() {
       setMessages(updatedMessages);
       setReply(answer);
       setStatus("KUBER IS SPEAKING");
+
+      void fetch("/api/business-conversation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agent: "KUBER", messages: updatedMessages }),
+      }).then((response) => {
+        if (!response.ok) console.warn("KUBER conversation was not persisted.");
+      }).catch((error) => console.warn("KUBER conversation save failed:", error));
 
       speak(answer);
     } catch (error) {
