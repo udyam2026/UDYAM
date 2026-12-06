@@ -37,6 +37,7 @@ type Profile = {
   goal?: string;
   targetCustomers?: string;
   budget?: string;
+  preferredLanguage?: string;
 };
 
 type Message = {
@@ -61,11 +62,23 @@ export default function AssistantPage() {
   const messagesRef = useRef<Message[]>([]);
   const finishedRef = useRef(false);
 
+  function getSpeechLocale(language?: string) {
+    const locales: Record<string, string> = {
+      English: "en-IN", Hindi: "hi-IN", Odia: "or-IN", Bengali: "bn-IN",
+      Tamil: "ta-IN", Telugu: "te-IN", Marathi: "mr-IN", Gujarati: "gu-IN",
+      Kannada: "kn-IN", Malayalam: "ml-IN", Punjabi: "pa-IN", Assamese: "as-IN",
+      Urdu: "ur-IN", Sanskrit: "sa-IN", Kashmiri: "ks-IN", Konkani: "kok-IN",
+      Manipuri: "mni-IN", Nepali: "ne-IN", Bodo: "brx-IN", Dogri: "doi-IN",
+      Maithili: "mai-IN", Santali: "sat-IN",
+    };
+    return locales[language || "English"] || "en-IN";
+  }
+
   function speak(text: string) {
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-IN";
+    utterance.lang = getSpeechLocale(profile.preferredLanguage);
     utterance.rate = 0.95;
 
     window.speechSynthesis.speak(utterance);
@@ -167,7 +180,7 @@ export default function AssistantPage() {
     window.speechSynthesis.cancel();
 
     const recognition = new Speech();
-    recognition.lang = "en-IN";
+    recognition.lang = getSpeechLocale(profile.preferredLanguage);
     recognition.continuous = false;
     recognition.interimResults = true;
 
