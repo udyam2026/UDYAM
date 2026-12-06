@@ -52,7 +52,7 @@ Return ONLY this JSON shape:
 
 function nextQuestion(pathway: Pathway, profile: Profile): string | null {
   if (!profile.preferredLanguage) {
-    return "Before we begin, which language would you feel most comfortable speaking in? You can choose English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Assamese, Urdu, or another Indian language.";
+    return "Before we begin, which language would you feel most comfortable speaking in? You can choose English, Hindi, Bengali, Telugu, Marathi, Tamil, Urdu, Gujarati, Kannada, Malayalam, Odia, Punjabi, Assamese, Maithili, Sanskrit, Kashmiri, Konkani, Nepali, Bodo, Dogri, Manipuri (Meitei), or Santali.";
   }
 
   if (pathway === "BUILD") {
