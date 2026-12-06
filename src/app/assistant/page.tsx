@@ -119,6 +119,20 @@ export default function AssistantPage() {
 
         sessionStorage.setItem("udyam_business_profile", JSON.stringify(handoff));
 
+        try {
+          const saveResponse = await fetch("/api/business-profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(handoff),
+          });
+          if (!saveResponse.ok) {
+            const saveError = await saveResponse.json().catch(() => ({}));
+            console.warn("Business profile was not saved to Supabase:", saveError.error);
+          }
+        } catch (saveError) {
+          console.warn("Business profile persistence is unavailable:", saveError);
+        }
+
         setStatus("Your business profile is ready. Preparing your workspace...");
 
         window.setTimeout(() => {
@@ -191,11 +205,37 @@ export default function AssistantPage() {
   }
 
   useEffect(() => {
-    speak(
-      "Namaste! Welcome to UDYAM. I will first understand your business journey. Are you starting a business, growing an existing one, or exploring investments?"
-    );
+    let active = true;
+
+    async function restoreProfile() {
+      try {
+        const response = await fetch("/api/business-profile", { cache: "no-store" });
+        if (response.ok) {
+          const data = await response.json();
+          const saved = data.profile;
+          if (saved?.profile && active) {
+            setProfile(saved.profile);
+            const priorMessages = Array.isArray(saved.onboarding_messages) ? saved.onboarding_messages : [];
+            messagesRef.current = priorMessages;
+            setMessages(priorMessages);
+            setReply("Welcome back. I've brought your business details forward, so you won't need to repeat what you've already told me. Let's continue.");
+            speak("Welcome back to UDYAM. I've brought your business details forward. Let's continue from where you left off.");
+            return;
+          }
+        }
+      } catch (error) {
+        console.warn("Could not restore saved UDYAM profile:", error);
+      }
+
+      if (active) {
+        speak("Namaste! Welcome to UDYAM. I will first understand your business journey. Are you starting a business, growing an existing one, or exploring investments?");
+      }
+    }
+
+    void restoreProfile();
 
     return () => {
+      active = false;
       window.speechSynthesis.cancel();
       recognitionRef.current?.stop();
     };
