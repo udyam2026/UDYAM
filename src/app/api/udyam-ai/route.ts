@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     // on every turn only increases prompt processing time.
     const recentMessages = messages.slice(-6);
 
-    const ollamaResponse = await fetch("http://127.0.0.1:11434/api/chat", {
+    const ollamaResponse = await fetch(`${process.env.UDYAM_OLLAMA_URL || "http://127.0.0.1:11434"}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
