@@ -13,6 +13,7 @@ type Profile = {
   goal?: string;
   targetCustomers?: string;
   budget?: string;
+  preferredLanguage?: string;
 };
 
 const EXTRACTION_PROMPT = `
@@ -27,8 +28,8 @@ Choose one pathway:
 - INVEST: exploring investment as a founder or investor.
 - UNKNOWN: intention is unclear.
 
-Extract: businessName, businessIdea, industry, location, stage, goal,
-targetCustomers, budget.
+Extract: preferredLanguage, businessName, businessIdea, industry, location, stage, goal,
+targetCustomers, budget. preferredLanguage must be the language the user explicitly chooses.
 Stage must be idea, planning, launched, operating, or undecided.
 If the user says they do not know or have not decided, store "undecided".
 Preserve existing values when no new information is given.
@@ -43,12 +44,17 @@ Return ONLY this JSON shape:
     "stage": "",
     "goal": "",
     "targetCustomers": "",
-    "budget": ""
+    "budget": "",
+    "preferredLanguage": ""
   }
 }
 `;
 
 function nextQuestion(pathway: Pathway, profile: Profile): string | null {
+  if (!profile.preferredLanguage) {
+    return "Before we begin, which language would you feel most comfortable speaking in? You can choose English, Hindi, Odia, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Assamese, Urdu, or another Indian language.";
+  }
+
   if (pathway === "BUILD") {
     if (!profile.businessIdea) return "Lovely! Tell me about the business you have in mind. What would you like to create or sell?";
     if (!profile.industry) return "Which industry does this idea belong to — for example, food, technology, farming, fashion, or something else?";
@@ -147,6 +153,7 @@ export async function POST(request: Request) {
       "goal",
       "targetCustomers",
       "budget",
+      "preferredLanguage",
     ] as const) {
       const value = extractedProfile[key];
       if (typeof value === "string" && value.trim()) {
