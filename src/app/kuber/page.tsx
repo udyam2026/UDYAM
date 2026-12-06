@@ -10,6 +10,11 @@ type Message = {
 };
 
 type BusinessProfile = {
+  currentPathway?: "BUILD" | "EXPAND" | "INVEST";
+  monthlyRevenue?: { value: number; currency?: string; period?: "month" | "quarter" | "year"; recordedAt?: string; source?: "user" | "connected_source" | "verified_document" };
+  revenueGrowthPercent?: number;
+  activeCustomers?: number;
+  fundingNeed?: { amount?: number; currency?: string; purpose?: string };
   businessName?: string;
   businessIdea?: string;
   industry?: string;
@@ -43,8 +48,18 @@ type SpeechRecognitionLike = {
   stop: () => void;
 };
 
+type JourneyRecommendation = {
+  targetPathway: "BUILD" | "EXPAND" | "INVEST";
+  reason: string;
+  evidence: string[];
+  missingInformation: string[];
+  requiresUserConfirmation: true;
+};
+
 export default function KuberPage() {
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
+  const [journey, setJourney] = useState<JourneyRecommendation | null>(null);
+  const [transitioning, setTransitioning] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reply, setReply] = useState(
     "Your business journey starts here. I'm ready to guide you."
@@ -69,6 +84,17 @@ export default function KuberPage() {
 
       setProfile(businessProfile);
 
+      fetch("/api/kuber-lifecycle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile: businessProfile }),
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.success && data.recommendation) setJourney(data.recommendation);
+        })
+        .catch((error) => console.error("KUBER journey check failed:", error));
+
       const name =
         businessProfile.businessName ||
         businessProfile.businessIdea ||
@@ -86,6 +112,26 @@ export default function KuberPage() {
       setStatus("PROFILE COULD NOT BE LOADED");
     }
   }, []);
+
+  function acceptJourneyRecommendation() {
+    if (!journey || !profile || transitioning) return;
+    setTransitioning(true);
+    const nextProfile = {
+      ...profile,
+      currentPathway: journey.targetPathway,
+      pathway: journey.targetPathway,
+      stage: journey.targetPathway === "EXPAND" ? "operating" : profile.stage,
+    };
+    try {
+      const saved = sessionStorage.getItem("udyam_business_profile");
+      const handoff = saved ? JSON.parse(saved) : {};
+      sessionStorage.setItem("udyam_business_profile", JSON.stringify({ ...handoff, profile: nextProfile }));
+      window.location.href = journey.targetPathway === "EXPAND" ? "/expand" : "/invest";
+    } catch (error) {
+      console.error("Could not save pathway transition:", error);
+      setTransitioning(false);
+    }
+  }
 
   function speak(text: string) {
     if (!("speechSynthesis" in window)) return;
@@ -420,6 +466,33 @@ export default function KuberPage() {
                 </div>
               ))}
             </div>
+
+            {journey && (
+              <div className="mt-7 rounded-2xl border border-blue-300/20 bg-blue-500/10 p-5">
+                <p className="text-[10px] font-bold tracking-[0.2em] text-blue-200">KUBER'S NEXT-STEP RECOMMENDATION</p>
+                <h3 className="mt-3 text-lg font-semibold">
+                  {journey.targetPathway === "EXPAND" ? "Your business is ready for its next chapter." : "It may be time to explore investment."}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-white/65">{journey.reason}</p>
+                {journey.evidence.length > 0 && (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-white/55">
+                    {journey.evidence.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                )}
+                {journey.missingInformation.length > 0 && (
+                  <div className="mt-3 rounded-xl bg-black/20 p-3">
+                    <p className="text-[10px] font-bold tracking-wider text-amber-200">STILL TO CONFIRM</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-white/55">
+                      {journey.missingInformation.map((item, index) => <li key={index}>{item}</li>)}
+                    </ul>
+                  </div>
+                )}
+                <button onClick={acceptJourneyRecommendation} disabled={transitioning} className="mt-5 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-3 text-sm font-semibold transition hover:opacity-90 disabled:opacity-60">
+                  {transitioning ? "Preparing your workspace..." : `Continue to ${journey.targetPathway} →`}
+                </button>
+                <p className="mt-2 text-[10px] text-white/35">You stay in control. KUBER only changes your pathway after you confirm.</p>
+              </div>
+            )}
 
             <div className="mt-6 rounded-2xl bg-gradient-to-br from-blue-500/10 to-violet-500/10 p-5">
               <p className="text-sm font-semibold">
