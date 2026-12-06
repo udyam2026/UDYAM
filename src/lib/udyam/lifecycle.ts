@@ -11,13 +11,16 @@ import type {
 export function recommendNextPathway(
   profile: BusinessProfile
 ): JourneyRecommendation | null {
-  if (profile.currentPathway === "BUILD" && profile.stage === "published") {
+  if (
+    profile.currentPathway === "BUILD" &&
+    ["published", "operating", "scaling"].includes(profile.stage)
+  ) {
     return {
       targetPathway: "EXPAND",
       reason:
-        "Your business has been published. The next useful step is to establish operations, reach customers and track performance.",
+        "Your business is published or already operating. The next useful step is to establish repeatable operations, reach customers and track performance.",
       evidence: [
-        "The business profile is marked as published.",
+        `The business stage is recorded as ${profile.stage}.`,
         ...(profile.publishedAt
           ? [`Published on ${profile.publishedAt}.`]
           : []),
