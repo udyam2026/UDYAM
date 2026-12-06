@@ -74,55 +74,71 @@ export default function KuberPage() {
   const finalTranscriptRef = useRef("");
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("udyam_business_profile");
+    let active = true;
 
-    if (!saved) return;
+    async function loadBusiness() {
+      try {
+        let handoff: any = null;
+        const saved = sessionStorage.getItem("udyam_business_profile");
+        if (saved) handoff = JSON.parse(saved);
 
-    try {
-      const handoff = JSON.parse(saved);
-      const businessProfile = handoff.profile || {};
+        if (!handoff?.profile) {
+          const response = await fetch("/api/business-profile", { cache: "no-store" });
+          if (!response.ok) throw new Error("Could not load the saved business profile.");
+          const data = await response.json();
+          if (data.profile?.profile) {
+            handoff = {
+              pathway: data.profile.pathway,
+              profile: data.profile.profile,
+              messages: data.profile.onboarding_messages || [],
+            };
+            sessionStorage.setItem("udyam_business_profile", JSON.stringify(handoff));
+          }
+        }
 
-      setProfile(businessProfile);
+        if (!handoff?.profile || !active) return;
+        const businessProfile = handoff.profile;
+        setProfile(businessProfile);
 
-      fetch("/api/kuber-lifecycle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile: businessProfile }),
-      })
-        .then((response) => response.json())
-        .then((data) => {
-          if (data.success && data.recommendation) setJourney(data.recommendation);
+        fetch("/api/kuber-lifecycle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ profile: businessProfile }),
         })
-        .catch((error) => console.error("KUBER journey check failed:", error));
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success && data.recommendation && active) setJourney(data.recommendation);
+          })
+          .catch((error) => console.error("KUBER journey check failed:", error));
 
-      const name =
-        businessProfile.businessName ||
-        businessProfile.businessIdea ||
-        "your business";
+        const name = businessProfile.businessName || businessProfile.businessIdea || "your business";
+        const greeting: Message = {
+          role: "assistant",
+          content: `Welcome to KUBER AI. I've received your business profile for ${name}. I'm your dedicated business mentor. Let's build something meaningful together. What would you like to work on first?`,
+        };
 
-      const greeting: Message = {
-        role: "assistant",
-        content: `Welcome to KUBER AI. I've received your business profile for ${name}. I'm your dedicated business mentor. Let's build something meaningful together. What would you like to work on first?`,
-      };
+        messagesRef.current = [greeting];
+        setMessages([greeting]);
+        setReply(greeting.content);
 
-      messagesRef.current = [greeting];
-      setMessages([greeting]);
-      setReply(greeting.content);
-
-      fetch("/api/business-conversation?agent=KUBER", { cache: "no-store" })
-        .then((response) => response.ok ? response.json() : null)
-        .then((data) => {
-          if (Array.isArray(data?.messages) && data.messages.length) {
+        const conversationResponse = await fetch("/api/business-conversation?agent=KUBER", { cache: "no-store" });
+        if (conversationResponse.ok) {
+          const data = await conversationResponse.json();
+          if (Array.isArray(data.messages) && data.messages.length && active) {
             messagesRef.current = data.messages;
             setMessages(data.messages);
             const lastAssistant = [...data.messages].reverse().find((item: Message) => item.role === "assistant");
             if (lastAssistant) setReply(lastAssistant.content);
           }
-        })
-        .catch((error) => console.warn("Could not restore KUBER conversation:", error));
-    } catch {
-      setStatus("PROFILE COULD NOT BE LOADED");
+        }
+      } catch (error) {
+        console.error("KUBER profile load failed:", error);
+        if (active) setStatus("PROFILE COULD NOT BE LOADED");
+      }
     }
+
+    void loadBusiness();
+    return () => { active = false; };
   }, []);
 
   function acceptJourneyRecommendation() {
