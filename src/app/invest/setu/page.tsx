@@ -12,10 +12,22 @@ export default function SetuPage() {
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
 
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
+    fetch("/api/business-conversation?agent=SETU", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (Array.isArray(data?.messages)) {
+          setMessages(data.messages);
+          const lastAssistant = [...data.messages].reverse().find((item: { role: string; content: string }) => item.role === "assistant");
+          if (lastAssistant) setReply(lastAssistant.content);
+        }
+      })
+      .catch((loadError) => console.warn("Could not restore SETU conversation:", loadError));
+
     return () => {
       recognitionRef.current?.stop();
       window.speechSynthesis?.cancel();
@@ -42,6 +54,7 @@ export default function SetuPage() {
     setError("");
 
     try {
+      const nextMessages = [...messages, { role: "user" as const, content: text }];
       const response = await fetch("/api/setu-ai", {
         method: "POST",
         headers: {
@@ -49,6 +62,7 @@ export default function SetuPage() {
         },
         body: JSON.stringify({
           message: text,
+          messages: nextMessages,
           profile: sessionStorage.getItem("udyam_business_profile"),
         }),
       });
@@ -59,8 +73,17 @@ export default function SetuPage() {
         throw new Error(data.error || "SETU could not respond.");
       }
 
+      const completedMessages = [...nextMessages, { role: "assistant" as const, content: data.reply }];
+      setMessages(completedMessages);
       setReply(data.reply);
       speak(data.reply);
+      void fetch("/api/business-conversation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agent: "SETU", messages: completedMessages }),
+      }).then((saveResponse) => {
+        if (!saveResponse.ok) console.warn("SETU conversation was not persisted.");
+      }).catch((saveError) => console.warn("SETU conversation save failed:", saveError));
     } catch (err) {
       setError(
         err instanceof Error
