@@ -55,12 +55,15 @@ export default function Home() {
           </a>
         </div>
 
-        <a
-          href="/assistant"
-          className="rounded-full border border-blue-300/40 bg-blue-500/15 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-500/30"
-        >
-          Get started ↗
-        </a>
+        <div className="flex items-center gap-3">
+          <a href="/login" className="hidden rounded-full px-4 py-3 text-sm text-white/65 transition hover:text-white sm:inline-flex">Sign in</a>
+          <a
+            href="/login"
+            className="rounded-full border border-blue-300/40 bg-blue-500/15 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-500/30"
+          >
+            Get started ↗
+          </a>
+        </div>
       </nav>
 
       {/* HERO */}
