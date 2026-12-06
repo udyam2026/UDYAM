@@ -5,6 +5,11 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const message = body.message;
+    const messages = Array.isArray(body.messages)
+      ? body.messages
+          .filter((item: any) => (item?.role === "user" || item?.role === "assistant") && typeof item?.content === "string")
+          .slice(-12)
+      : [];
     let profile = null;
 
     try {
@@ -88,10 +93,7 @@ Respond directly to the founder's latest spoken message.
               role: "system",
               content: systemPrompt,
             },
-            {
-              role: "user",
-              content: message.trim(),
-            },
+            ...(messages.length ? messages : [{ role: "user", content: message.trim() }]),
           ],
           options: {
             temperature: 0.5,
