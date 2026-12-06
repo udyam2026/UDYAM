@@ -17,6 +17,26 @@ export default function SetuPage() {
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
+    async function restoreBusinessProfile() {
+      if (sessionStorage.getItem("udyam_business_profile")) return;
+      try {
+        const response = await fetch("/api/business-profile", { cache: "no-store" });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.profile?.profile) {
+            sessionStorage.setItem("udyam_business_profile", JSON.stringify({
+              pathway: data.profile.pathway,
+              profile: data.profile.profile,
+              messages: data.profile.onboarding_messages || [],
+            }));
+          }
+        }
+      } catch (loadError) {
+        console.warn("Could not restore founder profile for SETU:", loadError);
+      }
+    }
+    void restoreBusinessProfile();
+
     fetch("/api/business-conversation?agent=SETU", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
