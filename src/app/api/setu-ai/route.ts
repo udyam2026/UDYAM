@@ -78,7 +78,7 @@ Respond directly to the founder's latest spoken message.
     let response: Response;
 
     try {
-      response = await fetch("http://127.0.0.1:11434/api/chat", {
+      response = await fetch(`${process.env.UDYAM_OLLAMA_URL || "http://127.0.0.1:11434"}/api/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
