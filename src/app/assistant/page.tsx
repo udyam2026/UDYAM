@@ -71,7 +71,8 @@ export default function AssistantPage() {
       Manipuri: "mni-IN", Nepali: "ne-IN", Bodo: "brx-IN", Dogri: "doi-IN",
       Maithili: "mai-IN", Santali: "sat-IN",
     };
-    return locales[language || "English"] || "en-IN";
+    const selected = Object.keys(locales).find((key) => key.toLowerCase() === (language || "English").trim().toLowerCase());
+    return locales[selected || "English"] || "en-IN";
   }
 
   function speak(text: string) {
