@@ -228,6 +228,11 @@ export default function AssistantPage() {
           const saved = data.profile;
           if (saved?.profile && active) {
             setProfile(saved.profile);
+            sessionStorage.setItem("udyam_business_profile", JSON.stringify({
+              pathway: saved.pathway || "BUILD",
+              profile: saved.profile,
+              messages: saved.onboarding_messages || [],
+            }));
             const priorMessages = Array.isArray(saved.onboarding_messages) ? saved.onboarding_messages : [];
             messagesRef.current = priorMessages;
             setMessages(priorMessages);
