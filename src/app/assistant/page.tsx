@@ -51,7 +51,7 @@ export default function AssistantPage() {
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [reply, setReply] = useState(
-    "Namaste! Tell me, are you starting a new business, growing an existing one, or exploring investments?"
+    "Namaste! Welcome to UDYAM. Which language would you feel most comfortable speaking in?"
   );
   const [status, setStatus] = useState("Ready to listen");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -247,7 +247,7 @@ export default function AssistantPage() {
       }
 
       if (active) {
-        speak("Namaste! Welcome to UDYAM. I will first understand your business journey. Are you starting a business, growing an existing one, or exploring investments?");
+        speak("Namaste! Welcome to UDYAM. Which language would you feel most comfortable speaking in?");
       }
     }
 
