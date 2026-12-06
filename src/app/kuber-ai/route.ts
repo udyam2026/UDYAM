@@ -46,7 +46,7 @@ Respond with plain text only. No JSON, markdown headings or long essays.
 `;
 
     const ollamaResponse = await fetch(
-      "http://127.0.0.1:11434/api/chat",
+      `${process.env.UDYAM_OLLAMA_URL || "http://127.0.0.1:11434"}/api/chat`,
       {
         method: "POST",
         headers: {
