@@ -74,3 +74,5 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+create unique index if not exists business_conversations_profile_agent_uidx on public.business_conversations(business_profile_id, agent);
