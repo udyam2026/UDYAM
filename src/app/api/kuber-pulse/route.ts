@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     }
 
     const response = await fetch(
-      "http://127.0.0.1:11434/api/chat",
+      `${process.env.UDYAM_OLLAMA_URL || "http://127.0.0.1:11434"}/api/chat`,
       {
         method: "POST",
         headers: {
