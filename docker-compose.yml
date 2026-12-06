@@ -4,6 +4,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
     container_name: udyam-app
     ports:
       - "3000:3000"
@@ -11,5 +14,9 @@ services:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       PORT: 3000
+      UDYAM_OLLAMA_URL: ${UDYAM_OLLAMA_URL:-http://host.docker.internal:11434}
+      UDYAM_OLLAMA_MODEL: ${UDYAM_OLLAMA_MODEL:-qwen3.5:4b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
