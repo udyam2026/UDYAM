@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -16,7 +16,7 @@ function LoginForm() {
   const [message, setMessage] = useState("");
   const supabase = createClient();
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) {
       setMessage("Connect your Supabase project to activate accounts. Add the two NEXT_PUBLIC_SUPABASE values from your Supabase project settings.");
